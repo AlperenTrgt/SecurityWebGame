@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SECURE SWEEP — Fire & Security Challenge</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --neon-orange: #ff6a00;
+    --neon-red: #ff1a1a;
+    --neon-green: #00ff88;
+    --neon-blue: #00cfff;
+    --dark: #080c10;
+    --panel: #0d1520;
+    --grid: rgba(0,207,255,0.07);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--dark);
+    font-family: 'Share Tech Mono', monospace;
+    color: #ccc;
+    overflow: hidden;
+    height: 100dvh;
+    width: 100vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Scanline effect */
+  body::after {
+    content:'';
+    position:fixed;
+    inset:0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events:none;
+    z-index:999;
+  }
+
+  #wrapper {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    gap: 0;
+  }
+  .screen.active { display: flex; }
+
+  /* ── TITLE SCREEN ── */
+  #title-screen {
+    background: var(--dark);
+    position: relative;
+    overflow: hidden;
+  }
+  #title-screen .grid-bg {
+    position:absolute;
+    inset:0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    animation: gridMove 8s linear infinite;
+  }
+  @keyframes gridMove {
+    from { background-position: 0 0; }
+    to { background-position: 32px 32px; }
+  }
+
+  .logo-block {
+    position: relative;
+    z-index:1;
+    text-align: center;
+    padding: 0 20px;
+  }
+  .logo-block .company-badge {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--neon-orange);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+  .logo-block h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(32px, 9vw, 48px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #fff 30%, var(--neon-orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 0 20px rgba(255,106,0,0.6));
+  }
+  .logo-block .subtitle {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--neon-blue);
+    margin-bottom: 32px;
+    text-transform: uppercase;
+  }
+
+  .mission-cards {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    position:relative;
+    z-index:1;
+  }
+  .mission-card {
+    background: var(--panel);
+    border: 1px solid rgba(0,207,255,0.2);
+    border-radius: 8px;
+    padding: 14px 18px;
+    text-align: center;
+    width: 140px;
+  }
+  .mission-card .icon { font-size: 28px; margin-bottom: 6px; }
+  .mission-card .name {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  .mission-card .desc {
+    font-size: 10px;
+    color: rgba(255,255,255,0.4);
+    margin-top: 4px;
+  }
+
+  .btn-primary {
+    position: relative;
+    z-index: 1;
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: var(--neon-orange);
+    color: #000;
+    border: none;
+    padding: 16px 48px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    animation: pulse-btn 2s ease-in-out infinite;
+  }
+  @keyframes pulse-btn {
+    0%,100% { box-shadow: 0 0 12px var(--neon-orange); }
+    50% { box-shadow: 0 0 28px var(--neon-orange), 0 0 60px rgba(255,106,0,0.3); }
+  }
+  .btn-primary:hover { transform: scale(1.05); }
+
+  /* ── HUD ── */
+  #hud {
+    display: none;
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(8,12,16,0.9);
+    border-bottom: 1px solid rgba(0,207,255,0.15);
+    z-index: 10;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  #hud.visible { display: flex; }
+  .hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+  }
+  .hud-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+  }
+  .hud-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+  }
+  #timer-value { color: var(--neon-green); }
+  #timer-value.warning { color: var(--neon-red); animation: blink 0.5s infinite; }
+  @keyframes blink { 50% { opacity:0.3; } }
+  #score-value { color: var(--neon-orange); }
+  .hud-mission {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--neon-blue);
+    flex: 2;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  /* ── CANVAS ── */
+  #game-canvas {
+    display: none;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+  #game-canvas.visible { display: flex; }
+
+  /* ── LEVEL INTRO ── */
+  #level-intro {
+    position: absolute;
+    inset: 0;
+    background: rgba(8,12,16,0.92);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    gap: 16px;
+  }
+  #level-intro.visible { display: flex; }
+  .level-number {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--neon-blue);
+    text-transform: uppercase;
+  }
+  .level-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(22px, 6vw, 32px);
+    font-weight: 900;
+    color: #fff;
+    text-align: center;
+  }
+  .level-icon-big { font-size: 64px; }
+  .level-desc {
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.6;
+  }
+  .countdown {
+    font-family: 'Orbitron', monospace;
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--neon-orange);
+    filter: drop-shadow(0 0 20px var(--neon-orange));
+  }
+
+  /* ── GAME OVER / WIN SCREEN ── */
+  #result-screen {
+    background: var(--dark);
+    position: relative;
+    overflow: hidden;
+  }
+  .result-icon { font-size: 72px; margin-bottom: 8px; }
+  .result-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(24px, 7vw, 36px);
+    font-weight: 900;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .result-title.win { color: var(--neon-green); filter: drop-shadow(0 0 16px var(--neon-green)); }
+  .result-title.fail { color: var(--neon-red); filter: drop-shadow(0 0 16px var(--neon-red)); }
+  .result-score {
+    font-family: 'Orbitron', monospace;
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--neon-orange);
+    margin-bottom: 4px;
+  }
+  .result-score-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .result-stats {
+    background: var(--panel);
+    border: 1px solid rgba(0,207,255,0.15);
+    border-radius: 8px;
+    padding: 16px 24px;
+    width: 260px;
+    margin-bottom: 28px;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: rgba(255,255,255,0.4); }
+  .stat-row .val { color: #fff; font-weight: bold; }
+
+  /* ── TOUCH CONTROLS ── */
+  #touch-controls {
+    display: none;
+    width: 100%;
+    justify-content: center;
+    padding: 12px 0 16px;
+    z-index: 15;
+    background: rgba(8,12,16,0.6);
+    flex-shrink: 0;
+  }
+  #touch-controls.visible { display: flex; }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 4px;
+  }
+  .dpad-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.1s;
+  }
+  .dpad-btn:active, .dpad-btn.pressed { background: rgba(255,106,0,0.5); }
+  .dpad-center { background: rgba(0,207,255,0.08); font-size: 9px; color: var(--neon-blue); }
+
+  /* ── REGISTRATION SCREEN ── */
+  #register-screen {
+    background: var(--dark);
+    position: relative;
+    overflow: hidden;
+  }
+  .register-box {
+    position: relative;
+    z-index: 1;
+    background: var(--panel);
+    border: 1px solid rgba(0,207,255,0.2);
+    border-radius: 12px;
+    padding: 32px 28px;
+    width: min(340px, 90vw);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .register-box h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .register-box p {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    text-align: center;
+    line-height: 1.6;
+    letter-spacing: 1px;
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-group label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--neon-blue);
+    text-transform: uppercase;
+  }
+  .field-group input {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,207,255,0.2);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    color: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .field-group input:focus {
+    border-color: var(--neon-blue);
+    box-shadow: 0 0 10px rgba(0,207,255,0.15);
+  }
+  .field-group input::placeholder { color: rgba(255,255,255,0.2); }
+  .field-error {
+    font-size: 10px;
+    color: var(--neon-red);
+    letter-spacing: 1px;
+    min-height: 14px;
+  }
+  .consent-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .consent-row input[type=checkbox] {
+    width: 16px; height: 16px;
+    margin-top: 2px;
+    accent-color: var(--neon-orange);
+    flex-shrink: 0;
+  }
+  .consent-row label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.35);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .consent-row label span { color: var(--neon-orange); }
+
+  /* ── ADMIN PANEL ── */
+  #admin-panel {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    overflow-y: auto;
+  }
+  #admin-panel.visible { display: flex; }
+  .admin-header {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--neon-orange);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .admin-table {
+    width: 100%;
+    max-width: 480px;
+    border-collapse: collapse;
+    font-size: 11px;
+    margin-bottom: 16px;
+  }
+  .admin-table th {
+    background: var(--panel);
+    color: var(--neon-blue);
+    padding: 8px 10px;
+    text-align: left;
+    letter-spacing: 1px;
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+  }
+  .admin-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.7);
+    word-break: break-all;
+  }
+  .admin-table tr:hover td { background: rgba(0,207,255,0.04); }
+  .btn-small {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 10px 20px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    margin: 4px;
+  }
+  .btn-export { background: var(--neon-green); color: #000; }
+  .btn-close-admin { background: rgba(255,255,255,0.1); color: #fff; }
+
+  /* Particles */
+  .particle {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: floatUp 0.8s ease-out forwards;
+  }
+  @keyframes floatUp {
+    to { transform: translateY(-60px) scale(0); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="wrapper">
+
+  <!-- TITLE SCREEN -->
+  <div class="screen active" id="title-screen">
+    <div class="grid-bg"></div>
+    <div class="logo-block" id="logo-tap">
+      <div class="company-badge">🔒 All Things Fire & Security</div>
+      <h1>Secure<br>Sweep</h1>
+      <div class="subtitle">Industry Challenge</div>
+    </div>
+    <div class="mission-cards">
+      <div class="mission-card">
+        <div class="icon">🔍</div>
+        <div class="name">Mission 1</div>
+        <div class="desc">Security Sweep</div>
+      </div>
+      <div class="mission-card">
+        <div class="icon">🔥</div>
+        <div class="name">Mission 2</div>
+        <div class="desc">Fire Response</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goToRegister()">START MISSION</button>
+    <div style="margin-top:20px;font-size:11px;color:rgba(255,255,255,0.25);letter-spacing:2px;position:relative;z-index:1;">~60 SECOND CHALLENGE</div>
+  </div>
+
+  <!-- REGISTER SCREEN -->
+  <div class="screen" id="register-screen">
+    <div class="grid-bg"></div>
+    <div class="register-box">
+      <div style="text-align:center;font-size:32px;margin-bottom:4px;">🔒</div>
+      <h2>Agent Registration</h2>
+      <p>Enter your details to begin the security challenge</p>
+      <div class="field-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="e.g. Alex Johnson" autocomplete="name">
+        <div class="field-error" id="err-name"></div>
+      </div>
+      <div class="field-group">
+        <label>Email Address</label>
+        <input type="email" id="reg-email" placeholder="e.g. alex@company.com" autocomplete="email">
+        <div class="field-error" id="err-email"></div>
+      </div>
+      <div class="consent-row">
+        <input type="checkbox" id="reg-consent">
+        <label for="reg-consent">I agree to be contacted by <span>All Things Fire & Security</span> with relevant updates and offers.</label>
+      </div>
+      <div class="field-error" id="err-consent"></div>
+      <button class="btn-primary" onclick="submitRegistration()">ENTER MISSION</button>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL (tap logo 5x on title screen to open) -->
+  <div id="admin-panel">
+    <div class="admin-header">📋 Registered Players</div>
+    <div id="admin-count" style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:12px;"></div>
+    <table class="admin-table" id="admin-table">
+      <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Score</th><th>Time</th></tr></thead>
+      <tbody id="admin-tbody"></tbody>
+    </table>
+    <div>
+      <button class="btn-small btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn-small btn-close-admin" onclick="closeAdmin()">✕ Close</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="result-screen">
+    <div class="result-icon" id="result-icon">🏆</div>
+    <div class="result-title win" id="result-title">MISSION COMPLETE</div>
+    <div class="result-score" id="result-score">0</div>
+    <div class="result-score-label">TOTAL SCORE</div>
+    <div class="result-stats" id="result-stats"></div>
+    <button class="btn-primary" onclick="restartGame()">PLAY AGAIN</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-item">
+      <span class="hud-label">Time</span>
+      <span class="hud-value" id="timer-value">30</span>
+    </div>
+    <div class="hud-mission" id="hud-mission">MISSION 1</div>
+    <div class="hud-item">
+      <span class="hud-label">Score</span>
+      <span class="hud-value" id="score-value">0</span>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- LEVEL INTRO -->
+  <div id="level-intro">
+    <div class="level-icon-big" id="intro-icon">🔍</div>
+    <div class="level-number" id="intro-level">MISSION 1</div>
+    <div class="level-title" id="intro-title">SECURITY SWEEP</div>
+    <div class="level-desc" id="intro-desc">Patrol the storage facility. Find all security threats before time runs out!</div>
+    <div class="countdown" id="countdown-num">3</div>
+  </div>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="touch-controls">
+    <div class="dpad">
+      <div></div>
+      <div class="dpad-btn" id="btn-up">▲</div>
+      <div></div>
+      <div class="dpad-btn" id="btn-left">◀</div>
+      <div class="dpad-btn dpad-center">D-PAD</div>
+      <div class="dpad-btn" id="btn-right">▶</div>
+      <div></div>
+      <div class="dpad-btn" id="btn-down">▼</div>
+      <div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// REGISTRATION & DATA STORAGE
+// ═══════════════════════════════════════════════
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycby6vbtJXgI2Zfz80YesHx48s2hKwjrQfQ7GScssvAImSFzwHTuUQUaWyqk5E0zUE8J7RA/exec';
+
+let players = [];
+let currentPlayer = null;
+
+function saveToSheet(player) {
+  fetch(SHEET_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: player.name, email: player.email, score: player.score })
+  }).catch(err => console.log('Sheet error:', err));
+}
+
+function goToRegister() {
+  document.getElementById('title-screen').classList.remove('active');
+  document.getElementById('register-screen').classList.add('active');
+  document.getElementById('reg-name').focus();
+}
+
+function submitRegistration() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const consent = document.getElementById('reg-consent').checked;
+  let valid = true;
+
+  document.getElementById('err-name').textContent = '';
+  document.getElementById('err-email').textContent = '';
+  document.getElementById('err-consent').textContent = '';
+
+  if(!name) {
+    document.getElementById('err-name').textContent = '⚠ Name is required';
+    valid = false;
+  }
+  const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!email || !emailRx.test(email)) {
+    document.getElementById('err-email').textContent = '⚠ Valid email required';
+    valid = false;
+  }
+  if(!consent) {
+    document.getElementById('err-consent').textContent = '⚠ Please accept to continue';
+    valid = false;
+  }
+  if(!valid) return;
+
+  currentPlayer = { name, email, score: 0, time: new Date().toLocaleString() };
+  document.getElementById('register-screen').classList.remove('active');
+  startGame();
+}
+
+// ── ADMIN: tap logo 5x ────────────────────────
+let tapCount = 0, tapTimer = null;
+document.getElementById('logo-tap').addEventListener('click', () => {
+  tapCount++;
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => tapCount = 0, 1500);
+  if(tapCount >= 5) { tapCount = 0; openAdmin(); }
+});
+
+function openAdmin() {
+  const tbody = document.getElementById('admin-tbody');
+  tbody.innerHTML = '';
+  players.forEach((p, i) => {
+    tbody.innerHTML += `<tr>
+      <td>${i+1}</td>
+      <td>${p.name}</td>
+      <td>${p.email}</td>
+      <td style="color:var(--neon-orange)">${p.score}</td>
+      <td style="color:rgba(255,255,255,0.4);font-size:10px">${p.time}</td>
+    </tr>`;
+  });
+  document.getElementById('admin-count').textContent = `${players.length} player${players.length!==1?'s':''} registered`;
+  document.getElementById('admin-panel').classList.add('visible');
+}
+
+function closeAdmin() {
+  document.getElementById('admin-panel').classList.remove('visible');
+}
+
+function exportCSV() {
+  if(!players.length) return;
+  const rows = [['Name','Email','Score','Registered']];
+  players.forEach(p => rows.push([`"${p.name}"`, `"${p.email}"`, p.score, `"${p.time}"`]));
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'secure-sweep-players.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+// GAME ENGINE
+// ═══════════════════════════════════════════════
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+let gameState = {
+  running: false,
+  level: 1,
+  score: 0,
+  timer: 30,
+  timerInterval: null,
+  levelStats: [],
+};
+
+// Player
+let player = {
+  x: 80, y: 80,
+  w: 20, h: 20,
+  speed: 2.8,
+  dx: 0, dy: 0,
+  color: '#00cfff',
+  facing: 'down',
+  animFrame: 0,
+  animTimer: 0,
+};
+
+// Keys
+const keys = {};
+const touchKeys = {};
+
+// Targets (threats / fire extinguishers)
+let targets = [];
+let collected = 0;
+let totalTargets = 0;
+
+// Camera
+let cam = { x: 0, y: 0 };
+
+// Map config
+const TILE = 32;
+let mapW = 0, mapH = 0;
+let levelMap = [];
+let level1Map, level2Map;
+
+// ── MAPS ──────────────────────────────────────
+// 0=floor, 1=wall, 2=desk/unit, 3=door, 4=window
+const W = 1, F = 0, D = 2, O = 3; // wall, floor, desk/unit, open(door)
+
+level1Map = [
+  [W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W],
+  [W,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,W],
+  [W,F,D,D,F,W,F,D,D,F,W,F,D,D,F,W,F,D,D,W],
+  [W,F,D,D,F,O,F,D,D,F,O,F,D,D,F,O,F,D,D,W],
+  [W,F,F,F,F,W,F,F,F,F,W,F,F,F,F,W,F,F,F,W],
+  [W,W,W,O,W,W,W,O,W,W,W,O,W,W,W,O,W,W,W,W],
+  [W,F,F,F,F,W,F,F,F,F,W,F,F,F,F,W,F,F,F,W],
+  [W,F,D,D,F,W,F,D,D,F,W,F,D,D,F,W,F,D,D,W],
+  [W,F,D,D,F,O,F,D,D,F,O,F,D,D,F,O,F,D,D,W],
+  [W,F,F,F,F,W,F,F,F,F,W,F,F,F,F,W,F,F,F,W],
+  [W,W,W,O,W,W,W,O,W,W,W,O,W,W,W,O,W,W,W,W],
+  [W,F,F,F,F,W,F,F,F,F,W,F,F,F,F,W,F,F,F,W],
+  [W,F,D,D,F,W,F,D,D,F,W,F,D,D,F,W,F,D,D,W],
+  [W,F,D,D,F,O,F,D,D,F,O,F,D,D,F,O,F,D,D,W],
+  [W,F,F,F,F,W,F,F,F,F,W,F,F,F,F,W,F,F,F,W],
+  [W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W],
+];
+
+level2Map = [
+  [W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W],
+  [W,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,W],
+  [W,F,D,D,D,F,F,F,D,D,D,F,F,F,D,D,D,F,F,W],
+  [W,F,D,F,D,F,F,F,D,F,D,F,F,F,D,F,D,F,F,W],
+  [W,F,D,D,D,F,F,F,D,D,D,F,F,F,D,D,D,F,F,W],
+  [W,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,W],
+  [W,W,W,W,F,W,W,W,W,F,W,W,W,W,F,W,W,W,W,W],
+  [W,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,W],
+  [W,F,D,D,D,F,F,F,D,D,D,F,F,F,D,D,D,F,F,W],
+  [W,F,D,F,D,F,F,F,D,F,D,F,F,F,D,F,D,F,F,W],
+  [W,F,D,D,D,F,F,F,D,D,D,F,F,F,D,D,D,F,F,W],
+  [W,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,W],
+  [W,W,W,W,F,W,W,W,W,F,W,W,W,W,F,W,W,W,W,W],
+  [W,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,W],
+  [W,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,W],
+  [W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W,W],
+];
+
+// ── SPAWN TARGETS ─────────────────────────────
+function spawnTargets(level) {
+  targets = [];
+  collected = 0;
+  const map = level === 1 ? level1Map : level2Map;
+  const floorCells = [];
+  for(let r=2; r<map.length-2; r++) {
+    for(let c=2; c<map[0].length-2; c++) {
+      // Only spawn on floor tiles that are surrounded by non-wall on all 4 sides
+      if(map[r][c] === F) {
+        const neighbors = [
+          map[r-1][c], map[r+1][c],
+          map[r][c-1], map[r][c+1]
+        ];
+        // Must have at least 2 open neighbors to be reachable
+        const openCount = neighbors.filter(n => n === F || n === O).length;
+        if(openCount >= 2) floorCells.push({r,c});
+      }
+    }
+  }
+  const n = level === 1 ? 8 : 7;
+  const shuffled = floorCells.sort(()=>Math.random()-0.5);
+  for(let i=0; i<n && i<shuffled.length; i++) {
+    targets.push({
+      x: shuffled[i].c * TILE + TILE/2 - 8,
+      y: shuffled[i].r * TILE + TILE/2 - 8,
+      collected: false,
+      pulse: Math.random() * Math.PI * 2,
+      type: level === 1 ? 'threat' : 'fire',
+    });
+  }
+  totalTargets = targets.length;
+}
+
+// ── COLLISION ─────────────────────────────────
+function isSolid(px, py) {
+  const map = gameState.level === 1 ? level1Map : level2Map;
+  const corners = [
+    [px+4, py+4],
+    [px+player.w-4, py+4],
+    [px+4, py+player.h-4],
+    [px+player.w-4, py+player.h-4],
+  ];
+  for(const [cx,cy] of corners) {
+    const col = Math.floor(cx/TILE);
+    const row = Math.floor(cy/TILE);
+    if(row<0||row>=map.length||col<0||col>=map[0].length) return true;
+    if(map[row][col] === W || map[row][col] === D) return true;
+  }
+  return false;
+}
+
+// ── INIT LEVEL ────────────────────────────────
+function initLevel(lvl) {
+  gameState.level = lvl;
+  gameState.timer = lvl === 1 ? 30 : 30;
+  const map = lvl === 1 ? level1Map : level2Map;
+  levelMap = map;
+  mapW = map[0].length * TILE;
+  mapH = map.length * TILE;
+
+  // canvas size
+  const hudEl = document.getElementById('hud');
+  const ctrlEl = document.getElementById('touch-controls');
+  const hudH = hudEl.offsetHeight || 50;
+  const ctrlH = ctrlEl.offsetHeight || 170;
+  canvas.width = window.innerWidth > 600 ? 600 : window.innerWidth;
+  canvas.height = window.innerHeight - hudH - ctrlH - 8;
+
+  player.x = 1.5 * TILE;
+  player.y = 1.5 * TILE;
+  player.dx = 0;
+  player.dy = 0;
+  spawnTargets(lvl);
+  updateHUD();
+}
+
+// ── HUD ───────────────────────────────────────
+function updateHUD() {
+  document.getElementById('timer-value').textContent = gameState.timer;
+  document.getElementById('score-value').textContent = gameState.score;
+  const tv = document.getElementById('timer-value');
+  tv.classList.toggle('warning', gameState.timer <= 8);
+  document.getElementById('hud-mission').textContent =
+    `M${gameState.level}: ${gameState.level===1?'SECURITY SWEEP':'FIRE RESPONSE'} — ${collected}/${totalTargets}`;
+}
+
+// ── DRAW ──────────────────────────────────────
+const COLORS = {
+  wall: '#1a2535',
+  wallTop: '#253447',
+  floor: '#0f1a24',
+  floorAlt: '#111f2c',
+  desk: '#1e3a5f',
+  deskTop: '#2a4f80',
+  door: '#162030',
+};
+
+function drawMap() {
+  const map = levelMap;
+  for(let r=0; r<map.length; r++) {
+    for(let c=0; c<map[0].length; c++) {
+      const x = c*TILE - cam.x;
+      const y = r*TILE - cam.y;
+      if(x > canvas.width+TILE || y > canvas.height+TILE || x < -TILE || y < -TILE) continue;
+      const cell = map[r][c];
+
+      if(cell === W) {
+        ctx.fillStyle = COLORS.wall;
+        ctx.fillRect(x,y,TILE,TILE);
+        ctx.fillStyle = COLORS.wallTop;
+        ctx.fillRect(x,y,TILE,4);
+        // Corner highlights
+        ctx.strokeStyle = 'rgba(0,207,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x+0.5,y+0.5,TILE-1,TILE-1);
+      } else if(cell === F || cell === O) {
+        ctx.fillStyle = ((r+c)%2===0) ? COLORS.floor : COLORS.floorAlt;
+        ctx.fillRect(x,y,TILE,TILE);
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(0,207,255,0.04)';
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(x,y,TILE,TILE);
+      } else if(cell === D) {
+        ctx.fillStyle = COLORS.desk;
+        ctx.fillRect(x,y,TILE,TILE);
+        ctx.fillStyle = COLORS.deskTop;
+        ctx.fillRect(x+2,y+2,TILE-4,TILE-4);
+        ctx.fillStyle = 'rgba(0,207,255,0.15)';
+        ctx.fillRect(x+4,y+4,TILE-8,TILE-8);
+      }
+    }
+  }
+  // Draw aisle labels
+  ctx.fillStyle = 'rgba(0,207,255,0.12)';
+  ctx.font = '8px Share Tech Mono';
+  ctx.textAlign = 'center';
+}
+
+function drawTargets(now) {
+  targets.forEach(t => {
+    if(t.collected) return;
+    t.pulse += 0.05;
+    const sx = t.x - cam.x;
+    const sy = t.y - cam.y;
+    const pulseFactor = 0.7 + 0.3*Math.sin(t.pulse);
+
+    if(t.type === 'threat') {
+      // Yellow exclamation / security camera icon
+      ctx.save();
+      ctx.translate(sx+8, sy+8);
+      const r = 10 * pulseFactor;
+      // Glow
+      ctx.shadowColor = '#ffcc00';
+      ctx.shadowBlur = 14 * pulseFactor;
+      // Circle
+      ctx.beginPath();
+      ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.fillStyle = 'rgba(255,200,0,0.15)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffcc00';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Icon
+      ctx.fillStyle = '#ffcc00';
+      ctx.font = `${12*pulseFactor}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚠', 0, 1);
+      ctx.restore();
+    } else {
+      // Fire / extinguisher
+      ctx.save();
+      ctx.translate(sx+8, sy+8);
+      const r = 10 * pulseFactor;
+      ctx.shadowColor = '#ff4400';
+      ctx.shadowBlur = 16 * pulseFactor;
+      ctx.beginPath();
+      ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.fillStyle = 'rgba(255,80,0,0.15)';
+      ctx.fill();
+      ctx.strokeStyle = '#ff4400';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ff6600';
+      ctx.font = `${13*pulseFactor}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🔥', 0, 1);
+      ctx.restore();
+    }
+  });
+}
+
+function drawPlayer() {
+  const px = player.x - cam.x;
+  const py = player.y - cam.y;
+
+  player.animTimer++;
+  if(player.animTimer > 8) { player.animFrame = (player.animFrame+1)%4; player.animTimer=0; }
+  const moving = player.dx !== 0 || player.dy !== 0;
+  const bob = moving ? Math.sin(player.animFrame * Math.PI/2) * 1.5 : 0;
+
+  // Shadow
+  ctx.beginPath();
+  ctx.ellipse(px+10, py+20, 8, 3, 0, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fill();
+
+  // Body glow
+  ctx.shadowColor = '#00cfff';
+  ctx.shadowBlur = 12;
+
+  // Body
+  ctx.fillStyle = '#00cfff';
+  ctx.fillRect(px+5, py+5+bob, 10, 12);
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(px+10, py+4+bob, 5, 0, Math.PI*2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+
+  // Visor
+  ctx.beginPath();
+  ctx.arc(px+10, py+4+bob, 3, 0, Math.PI*2);
+  ctx.fillStyle = '#0066ff';
+  ctx.fill();
+
+  // Direction indicator
+  ctx.fillStyle = '#00ff88';
+  const dirs = {up:[10,0],down:[10,18],left:[2,9],right:[18,9]};
+  const [dx2,dy2] = dirs[player.facing];
+  ctx.beginPath();
+  ctx.arc(px+dx2, py+dy2+bob, 2, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+}
+
+function checkCollect() {
+  targets.forEach(t => {
+    if(t.collected) return;
+    const dx = (t.x+8) - (player.x+10);
+    const dy = (t.y+8) - (player.y+10);
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    if(dist < 22) {
+      t.collected = true;
+      collected++;
+      const pts = gameState.level===1 ? 100 : 120;
+      gameState.score += pts;
+      spawnParticle(t.x - cam.x + 8, t.y - cam.y + 8, t.type==='threat'?'#ffcc00':'#ff4400');
+      updateHUD();
+      if(collected >= totalTargets) {
+        if(gameState.level === 1) {
+          levelComplete(1);
+        } else {
+          levelComplete(2);
+        }
+      }
+    }
+  });
+}
+
+// ── PARTICLES ─────────────────────────────────
+function spawnParticle(x, y, color) {
+  const wrapper = document.getElementById('wrapper');
+  for(let i=0;i<5;i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = (x + (Math.random()-0.5)*20) + 'px';
+    p.style.top = (y + (Math.random()-0.5)*20) + 'px';
+    p.style.background = color;
+    p.style.animationDelay = (Math.random()*0.3)+'s';
+    wrapper.appendChild(p);
+    setTimeout(()=>p.remove(), 1000);
+  }
+}
+
+// ── CAMERA ────────────────────────────────────
+function updateCamera() {
+  const tw = canvas.width, th = canvas.height;
+  cam.x = player.x + player.w/2 - tw/2;
+  cam.y = player.y + player.h/2 - th/2;
+  cam.x = Math.max(0, Math.min(cam.x, mapW - tw));
+  cam.y = Math.max(0, Math.min(cam.y, mapH - th));
+}
+
+// ── GAME LOOP ─────────────────────────────────
+let lastTime = 0;
+function gameLoop(timestamp) {
+  if(!gameState.running) return;
+  const dt = Math.min((timestamp - lastTime)/16.67, 3);
+  lastTime = timestamp;
+
+  // Input
+  const up = keys['ArrowUp']||keys['w']||keys['W']||touchKeys['up'];
+  const down = keys['ArrowDown']||keys['s']||keys['S']||touchKeys['down'];
+  const left = keys['ArrowLeft']||keys['a']||keys['A']||touchKeys['left'];
+  const right = keys['ArrowRight']||keys['d']||keys['D']||touchKeys['right'];
+
+  player.dx = 0; player.dy = 0;
+  if(left)  { player.dx = -player.speed * dt; player.facing='left'; }
+  if(right) { player.dx =  player.speed * dt; player.facing='right'; }
+  if(up)    { player.dy = -player.speed * dt; player.facing='up'; }
+  if(down)  { player.dy =  player.speed * dt; player.facing='down'; }
+
+  // Diagonal normalize
+  if(player.dx !== 0 && player.dy !== 0) {
+    player.dx *= 0.707;
+    player.dy *= 0.707;
+  }
+
+  // Move X
+  player.x += player.dx;
+  if(isSolid(player.x, player.y)) player.x -= player.dx;
+
+  // Move Y
+  player.y += player.dy;
+  if(isSolid(player.x, player.y)) player.y -= player.dy;
+
+  updateCamera();
+  checkCollect();
+
+  // Draw
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+  ctx.fillStyle = '#080c10';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  drawMap();
+  drawTargets(timestamp);
+  drawPlayer();
+
+  requestAnimationFrame(gameLoop);
+}
+
+// ── TIMER ─────────────────────────────────────
+function startTimer() {
+  clearInterval(gameState.timerInterval);
+  gameState.timerInterval = setInterval(() => {
+    if(!gameState.running) return;
+    gameState.timer--;
+    updateHUD();
+    if(gameState.timer <= 0) {
+      clearInterval(gameState.timerInterval);
+      if(gameState.level === 1) {
+        // Failed level 1 or go to 2 with penalty
+        gameState.levelStats.push({ level:1, collected, total: totalTargets, time: 0, bonus: 0 });
+        loadLevel2();
+      } else {
+        endGame(false);
+      }
+    }
+  }, 1000);
+}
+
+// ── LEVEL TRANSITIONS ─────────────────────────
+function showLevelIntro(lvl, callback) {
+  const intro = document.getElementById('level-intro');
+  intro.classList.add('visible');
+  document.getElementById('intro-level').textContent = `MISSION ${lvl}`;
+  if(lvl===1) {
+    document.getElementById('intro-icon').textContent = '🔍';
+    document.getElementById('intro-title').textContent = 'SECURITY SWEEP';
+    document.getElementById('intro-desc').textContent = 'Patrol the storage facility and locate all security threats. Every unit must be checked!';
+  } else {
+    document.getElementById('intro-icon').textContent = '🔥';
+    document.getElementById('intro-title').textContent = 'FIRE RESPONSE';
+    document.getElementById('intro-desc').textContent = 'A fire alarm has triggered! Find and contain all fire hazards in the storage facility ASAP!';
+  }
+
+  let count = 3;
+  document.getElementById('countdown-num').textContent = count;
+  const iv = setInterval(() => {
+    count--;
+    if(count <= 0) {
+      clearInterval(iv);
+      intro.classList.remove('visible');
+      callback();
+    } else {
+      document.getElementById('countdown-num').textContent = count;
+    }
+  }, 900);
+}
+
+function startGame() {
+  document.getElementById('title-screen').classList.remove('active');
+  gameState.score = 0;
+  gameState.levelStats = [];
+  initLevel(1);
+
+  document.getElementById('hud').classList.add('visible');
+  canvas.classList.add('visible');
+  document.getElementById('touch-controls').classList.add('visible');
+
+  showLevelIntro(1, () => {
+    gameState.running = true;
+    canvas.focus();
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+    startTimer();
+  });
+}
+
+function levelComplete(lvl) {
+  gameState.running = false;
+  clearInterval(gameState.timerInterval);
+  const timeBonus = gameState.timer * 10;
+  const clearBonus = 200;
+  gameState.score += timeBonus + clearBonus;
+  gameState.levelStats.push({
+    level: lvl,
+    collected,
+    total: totalTargets,
+    time: gameState.timer,
+    bonus: timeBonus + clearBonus,
+  });
+  if(lvl === 1) {
+    setTimeout(loadLevel2, 600);
+  } else {
+    setTimeout(() => endGame(true), 600);
+  }
+}
+
+function loadLevel2() {
+  gameState.running = false;
+  initLevel(2);
+  showLevelIntro(2, () => {
+    gameState.running = true;
+    canvas.focus();
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+    startTimer();
+  });
+}
+
+function endGame(won) {
+  gameState.running = false;
+  clearInterval(gameState.timerInterval);
+
+  if(currentPlayer) {
+    currentPlayer.score = gameState.score;
+    players.push({...currentPlayer});
+    saveToSheet(currentPlayer);
+  }
+
+  document.getElementById('hud').classList.remove('visible');
+  canvas.classList.remove('visible');
+  document.getElementById('touch-controls').classList.remove('visible');
+
+  const resultScreen = document.getElementById('result-screen');
+  resultScreen.classList.add('active');
+
+  document.getElementById('result-icon').textContent = won ? '🏆' : '⏱️';
+  const rt = document.getElementById('result-title');
+  rt.textContent = won ? 'FACILITY SECURED!' : 'TIME\'S UP!';
+  rt.className = 'result-title ' + (won ? 'win' : 'fail');
+  document.getElementById('result-score').textContent = gameState.score;
+
+  let statsHTML = '';
+  gameState.levelStats.forEach(s => {
+    const icon = s.level===1?'🔍':'🔥';
+    statsHTML += `<div class="stat-row"><span class="label">${icon} Mission ${s.level}</span><span class="val">${s.collected}/${s.total} found</span></div>`;
+    if(s.bonus > 0) statsHTML += `<div class="stat-row"><span class="label">Time Bonus</span><span class="val">+${s.bonus}</span></div>`;
+  });
+  document.getElementById('result-stats').innerHTML = statsHTML;
+}
+
+function restartGame() {
+  document.getElementById('result-screen').classList.remove('active');
+  document.getElementById('title-screen').classList.add('active');
+  currentPlayer = null;
+}
+
+// ── INPUT ─────────────────────────────────────
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+canvas.setAttribute('tabindex', '0');
+canvas.addEventListener('click', () => canvas.focus());
+
+// Touch D-pad
+['up','down','left','right'].forEach(dir => {
+  const btn = document.getElementById('btn-'+dir);
+  btn.addEventListener('touchstart', e => { e.preventDefault(); touchKeys[dir]=true; btn.classList.add('pressed'); }, {passive:false});
+  btn.addEventListener('touchend',   e => { e.preventDefault(); touchKeys[dir]=false; btn.classList.remove('pressed'); }, {passive:false});
+  btn.addEventListener('mousedown',  e => { touchKeys[dir]=true; });
+  btn.addEventListener('mouseup',    e => { touchKeys[dir]=false; });
+});
+
+// Resize
+window.addEventListener('resize', () => {
+  if(gameState.running) {
+    canvas.width = canvas.offsetWidth || window.innerWidth;
+    canvas.height = canvas.offsetHeight || (window.innerHeight - 50);
+  }
+});
+</script>
+</body>
+</html>
